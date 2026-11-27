@@ -180,6 +180,7 @@
             font-size: 13px;
         }
         .log-entry:last-child { border-bottom: none; }
+        .last-change { font-size: 12px; color: #92400e; background: #fef9c3; border-left: 3px solid #eab308; padding: 6px 8px; margin: 6px 0; border-radius: 3px; }
         .log-time { color: #666; font-size: 11px; }
         .log-player { color: #3b82f6; font-weight: bold; }
         .months-container {
@@ -383,6 +384,7 @@
                 <h3>📋 Änderungshistorie</h3>
                 <button class="toggle-btn" id="toggleBtn">Öffnen</button>
             </div>
+            <div id="lastChange" class="last-change"></div>
             <div class="changelog-list" id="changelog">
                 <p style="color: #999;">Noch keine Änderungen</p>
             </div>
@@ -793,13 +795,29 @@
                     day: '2-digit', month: '2-digit', year: 'numeric',
                     hour: '2-digit', minute: '2-digit', second: '2-digit'
                 });
+                const wk = (currentData && currentData[log.month] || []).find(w => w.kw === log.week);
+                const dayTxt = wk ? ` (${wk.monday || wk.thursday || ''})` : '';
                 return `<div class="log-entry">
                     <div class="log-time">${time}</div>
-                    <div><span class="log-player">${log.player}</span> ${log.month} ${log.week}: ${log.oldStatus} → ${log.newStatus}</div>
+                    <div><span class="log-player">${log.player}</span> ${log.month} ${log.week}${dayTxt}: ${log.oldStatus} → ${log.newStatus}</div>
                 </div>`;
             }).join('');
-            
+
             document.getElementById('changelog').innerHTML = html || '<p style="color:#999;">Noch keine Änderungen</p>';
+
+            // Letzte Änderung immer sichtbar (gleich für alle Geräte)
+            const box = document.getElementById('lastChange');
+            if (box) {
+                if (logs.length > 0) {
+                    const l = logs[0];
+                    const wk = (currentData && currentData[l.month] || []).find(w => w.kw === l.week);
+                    const dayTxt = wk ? ` (${wk.monday || wk.thursday || ''})` : '';
+                    const t = new Date(l.timestamp).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+                    box.innerHTML = `Letzte Änderung: <strong>${l.player}</strong> ${l.month} ${l.week}${dayTxt}: ${l.oldStatus} → ${l.newStatus} · ${t}`;
+                } else {
+                    box.innerHTML = '';
+                }
+            }
         }
 
         function isPastWeek(week) {
