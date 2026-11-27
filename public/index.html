@@ -180,7 +180,7 @@
             font-size: 13px;
         }
         .log-entry:last-child { border-bottom: none; }
-        .last-change { font-size: 12px; color: #92400e; background: #fef9c3; border-left: 3px solid #eab308; padding: 6px 8px; margin: 6px 0; border-radius: 3px; }
+        .last-change { font-size: 12px; color: #555; margin-left: 10px; flex: 1; text-align: left; }
         .log-time { color: #666; font-size: 11px; }
         .log-player { color: #3b82f6; font-weight: bold; }
         .months-container {
@@ -382,9 +382,9 @@
         <div class="changelog-section">
             <div class="changelog-header" onclick="toggleChangelog()">
                 <h3>📋 Änderungshistorie</h3>
+                <span id="lastChange" class="last-change"></span>
                 <button class="toggle-btn" id="toggleBtn">Öffnen</button>
             </div>
-            <div id="lastChange" class="last-change"></div>
             <div class="changelog-list" id="changelog">
                 <p style="color: #999;">Noch keine Änderungen</p>
             </div>
