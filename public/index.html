@@ -180,6 +180,13 @@
             font-size: 13px;
         }
         .log-entry:last-child { border-bottom: none; }
+        .wx { color: #334155; }
+        .season-progress { margin: 10px 0 4px; font-size: 14px; color: #ffffff; }
+        .season-progress-bar { height: 10px; background: rgba(255,255,255,0.35); border-radius: 6px; overflow: hidden; margin-top: 4px; }
+        .season-progress-fill { height: 100%; background: #ffffff; width: 0%; transition: width 0.4s; }
+        .week-header { display: flex; justify-content: space-between; align-items: center; }
+        .week-head-text { display: flex; flex-direction: column; }
+        .wx-row { margin-left: 8px; font-size: 20px; font-weight: bold; line-height: 1; }
         .last-change { font-size: 12px; color: #555; margin-left: 10px; flex: 1; text-align: left; }
         .log-time { color: #666; font-size: 11px; }
         .log-player { color: #3b82f6; font-weight: bold; }
@@ -344,6 +351,7 @@
         <div class="header">
             <h1>🟡 Montagsrunde Tennisplanung</h1>
             <p>Saison 2026/2027 • Live mit Supabase</p>
+            <div id="seasonProgress" class="season-progress"></div>
             
             <div id="nextWeekBox" class="next-week-box">
                 <div class="next-week-content">
@@ -546,6 +554,40 @@
                 document.getElementById('syncStatus').textContent = 'Speichern fehlgeschlagen: ' + e.message;
                 return e;
             }
+        }
+
+        // Wetter für Magdeburg (Open-Meteo, kostenlos, ohne Schlüssel)
+        let weatherMap = {};
+        function wxIcon(code) {
+            if (code === 0) return '☀️';
+            if (code <= 2) return '🌤️';
+            if (code === 3) return '☁️';
+            if (code === 45 || code === 48) return '🌫️';
+            if (code >= 51 && code <= 67) return '🌧️';
+            if (code >= 71 && code <= 77) return '❄️';
+            if (code >= 80 && code <= 82) return '🌦️';
+            if (code >= 95) return '⛈️';
+            return '';
+        }
+        function weatherFor(dateStr) {
+            const [dd, mm, yy] = dateStr.split('.');
+            const w = weatherMap[`${yy}-${mm}-${dd}`];
+            return w ? ` <span class="wx" title="Vorhersage ${w.t}°C">${w.icon} ${w.t}°</span>` : '';
+        }
+        async function loadWeather() {
+            try {
+                const url = 'https://api.open-meteo.com/v1/forecast?latitude=52.13&longitude=11.63'
+                    + '&daily=weather_code,temperature_2m_max&timezone=Europe%2FBerlin&forecast_days=16';
+                const r = await fetch(url);
+                if (!r.ok) return;
+                const j = await r.json();
+                const map = {};
+                (j.daily.time || []).forEach((t, i) => {
+                    map[t] = { icon: wxIcon(j.daily.weather_code[i]), t: Math.round(j.daily.temperature_2m_max[i]) };
+                });
+                weatherMap = map;
+                if (typeof currentData !== 'undefined' && currentData) renderMonths();
+            } catch (e) { /* Wetter ist optional */ }
         }
 
         async function loadData() {
@@ -776,6 +818,7 @@
         }
         
         function renderAll() {
+            updateSeasonProgress();
             renderLogs();
             renderMonths();
             calculateStats();
@@ -828,6 +871,20 @@
             return d < today;
         }
 
+        function updateSeasonProgress() {
+            const el = document.getElementById('seasonProgress');
+            if (!el || !currentData) return;
+            let total = 0, done = 0;
+            MONTH_ORDER.forEach(m => (currentData[m] || []).forEach(w => {
+                total++;
+                if (isPastWeek(w)) done++;
+            }));
+            if (!total) return;
+            const pct = Math.round(done / total * 100);
+            el.innerHTML = `<div>Saison: <b>${done}</b> von <b>${total}</b> Spieltagen gespielt (${pct}%)</div>
+                <div class="season-progress-bar"><div class="season-progress-fill" style="width:${pct}%"></div></div>`;
+        }
+
         function renderMonths() {
             if (!currentData) return;
             let html = '';
@@ -867,8 +924,9 @@
                     
                     html += `<div class="${weekClasses}">
                         <div class="week-header">
-                            <div class="week-kw">${week.kw}</div>
-                            <div class="week-date">${week.monday}</div>
+                            <div class="week-head-text"><div class="week-kw">${week.kw}</div>
+                                <div class="week-date">${week.monday}</div></div>
+                            <div class="wx-row">${weatherFor(week.monday)}</div>
                         </div>
                         <div class="remarks-field">
                             <input type="text" 
@@ -1032,6 +1090,7 @@
         }
 
         loadData();
+        loadWeather();
     </script>
 </body>
 </html>
